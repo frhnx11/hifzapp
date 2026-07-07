@@ -5,7 +5,7 @@ import type { ExpoConfig } from 'expo/config';
  * `com.hifzapp.app` is the store identifier for both platforms.
  */
 const config: ExpoConfig = {
-  name: 'Hifzapp',
+  name: 'Hifz Easy',
   slug: 'hifzapp',
   version: '1.0.0',
   orientation: 'portrait',
@@ -33,7 +33,13 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
-    'expo-audio',
+    // Playback only — we don't record. Drop the mic permission and the
+    // background-playback foreground service so the manifest stays minimal
+    // and the Play Data-safety story is trivial. Audio pauses on screen lock.
+    [
+      'expo-audio',
+      { recordAudioAndroid: false, microphonePermission: false, enableBackgroundPlayback: false },
+    ],
     'expo-sqlite',
     [
       'expo-splash-screen',

@@ -21,7 +21,7 @@ export function HomeMenu() {
     <View style={styles.container}>
       <Animated.View entering={FadeIn.duration(700)} style={styles.header}>
         <View style={styles.wordmarkPanel}>
-          <Text style={[styles.wordmark, { fontFamily: theme.fonts.serif }]}>Hifz AI</Text>
+          <Text style={[styles.wordmark, { fontFamily: theme.fonts.serif }]}>Hifz Easy</Text>
           <View style={styles.rule} />
         </View>
       </Animated.View>

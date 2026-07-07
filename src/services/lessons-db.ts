@@ -277,6 +277,20 @@ export function deleteLesson(id: string): void {
   notify();
 }
 
+/**
+ * Wipe everything: all lessons, all tracker history, and every saved setting.
+ * Rep settings revert to defaults (getRepSettings falls back when unset). The
+ * schema (and its version) is left intact — this clears rows, not tables.
+ */
+export function resetAllData(): void {
+  getDb().withTransactionSync(() => {
+    getDb().execSync(`DELETE FROM lessons`);
+    getDb().execSync(`DELETE FROM daily_progress`);
+    getDb().execSync(`DELETE FROM settings`);
+  });
+  notify();
+}
+
 // -- settings ------------------------------------------------------------------
 
 /** How many times each kind of listen slide repeats. */
@@ -289,7 +303,7 @@ export type RepSettings = {
   otherJoins: number;
 };
 
-export const DEFAULT_REPS: RepSettings = { listen: 5, pairJoin: 5, otherJoins: 3 };
+export const DEFAULT_REPS: RepSettings = { listen: 7, pairJoin: 5, otherJoins: 3 };
 
 export const REPS_MIN = 1;
 export const REPS_MAX = 10;

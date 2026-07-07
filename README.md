@@ -1,4 +1,4 @@
-# Hifzapp
+# Hifz Easy
 
 A cross-platform **Hifz (Qur'an memorization) app** for Muslims, built with Expo, React Native,
 and TypeScript. It ships to **Android (Google Play)** first, with **iOS (App Store)** to follow from

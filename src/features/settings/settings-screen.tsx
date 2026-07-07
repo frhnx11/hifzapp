@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppBackground } from '@/components/ui/app-background';
@@ -7,12 +8,26 @@ import { ScreenHeader } from '@/components/ui/screen-header';
 import { BRAND } from '@/theme/brand';
 
 import { RepsSlider } from './components/reps-slider';
-import { setRepSetting, useRepSettings } from './settings-data';
+import { resetAllData, setRepSetting, useRepSettings } from './settings-data';
+
+/** Destructive red, matching the OS "destructive" action tone. */
+const DANGER = '#E5534B';
 
 /** App configuration. Changes apply instantly — including in-progress lessons. */
 export function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const reps = useRepSettings();
+
+  const confirmReset = useCallback(() => {
+    Alert.alert(
+      'Reset to Defaults',
+      'This erases all lessons, tracker history, and settings. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Reset', style: 'destructive', onPress: () => resetAllData() },
+      ],
+    );
+  }, []);
 
   return (
     <AppBackground scrimColors={BRAND.scrim}>
@@ -46,6 +61,21 @@ export function SettingsScreen() {
           value={reps.otherJoins}
           onCommit={(v) => setRepSetting('otherJoins', v)}
         />
+
+        <View style={styles.dangerSection}>
+          <Text style={styles.sectionTitle}>Danger Zone</Text>
+          <Text style={styles.sectionHint}>
+            Erase all lessons, tracker history, and restore settings to their defaults.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Reset to defaults"
+            onPress={confirmReset}
+            style={({ pressed }) => [styles.resetButton, pressed && styles.resetButtonPressed]}
+          >
+            <Text style={styles.resetButtonText}>Reset to Defaults</Text>
+          </Pressable>
+        </View>
       </ScrollView>
     </AppBackground>
   );
@@ -82,5 +112,34 @@ const styles = StyleSheet.create({
     opacity: 0.75,
     fontSize: 13,
     lineHeight: 18,
+  },
+  dangerSection: {
+    marginTop: 18,
+    backgroundColor: 'rgba(10, 10, 12, 0.72)',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(229, 83, 75, 0.35)',
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    gap: 12,
+  },
+  resetButton: {
+    marginTop: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: DANGER,
+    backgroundColor: 'rgba(229, 83, 75, 0.12)',
+  },
+  resetButtonPressed: {
+    backgroundColor: 'rgba(229, 83, 75, 0.24)',
+  },
+  resetButtonText: {
+    color: DANGER,
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
 });

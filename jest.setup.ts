@@ -106,6 +106,10 @@ jest.mock('expo-sqlite', () => {
       execSync: (sql: string) => {
         const pragma = /PRAGMA user_version = (\d+)/.exec(sql);
         if (pragma) userVersion = Number(pragma[1]);
+        // Bulk (param-less) deletes, as used by resetAllData — clear all rows.
+        if (/DELETE FROM lessons/.test(sql)) lessons.length = 0;
+        if (/DELETE FROM daily_progress/.test(sql)) daily.length = 0;
+        if (/DELETE FROM settings/.test(sql)) settings.clear();
         // CREATE TABLE is a no-op for the in-memory fake.
       },
       withTransactionSync: (fn: () => void) => fn(),

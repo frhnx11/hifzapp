@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 import { getRepSettings, type RepSettings, subscribeToLessons } from '@/services/lessons-db';
 
-export { setRepSetting } from '@/services/lessons-db';
+export { resetAllData, setRepSetting } from '@/services/lessons-db';
 export type { RepSettings };
 
 let snapshot: RepSettings | null = null;

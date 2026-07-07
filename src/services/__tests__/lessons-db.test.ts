@@ -5,6 +5,8 @@ import {
   getDailyAyahCounts,
   getLesson,
   getRepSettings,
+  listLessons,
+  resetAllData,
   setRepSetting,
   updateLessonProgress,
 } from '@/services/lessons-db';
@@ -81,8 +83,8 @@ describe('daily ayah counts (Tracker)', () => {
 });
 
 describe('rep settings', () => {
-  it('defaults to 5/5/3', () => {
-    expect(getRepSettings()).toEqual({ listen: 5, pairJoin: 5, otherJoins: 3 });
+  it('defaults to 7/5/3', () => {
+    expect(getRepSettings()).toEqual({ listen: 7, pairJoin: 5, otherJoins: 3 });
   });
 
   it('persists changes and clamps to 1–10', () => {
@@ -90,5 +92,24 @@ describe('rep settings', () => {
     setRepSetting('pairJoin', 0);
     setRepSetting('otherJoins', 99);
     expect(getRepSettings()).toEqual({ listen: 7, pairJoin: 1, otherJoins: 10 });
+  });
+});
+
+// Runs last on purpose: it wipes the shared in-memory database.
+describe('resetAllData', () => {
+  it('erases lessons, tracker history, and restores default settings', () => {
+    createLesson(
+      { type: 'surah', number: 112, title: 'Surah Al-Ikhlāṣ', startPage: 604 },
+      '2031-01-01',
+    );
+    setRepSetting('listen', 3);
+    expect(listLessons().length).toBeGreaterThan(0);
+    expect(getDailyAyahCounts(2031, 1).size).toBeGreaterThan(0);
+
+    resetAllData();
+
+    expect(listLessons()).toEqual([]);
+    expect(getDailyAyahCounts(2031, 1).size).toBe(0);
+    expect(getRepSettings()).toEqual({ listen: 7, pairJoin: 5, otherJoins: 3 });
   });
 });

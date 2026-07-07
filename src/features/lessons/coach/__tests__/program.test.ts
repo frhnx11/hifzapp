@@ -15,16 +15,16 @@ const brief = (position: number, chapterStart: number) =>
 
 describe('stagesFor (chapter 1)', () => {
   it('ayah 1: just listen and recite it', () => {
-    expect(brief(1, 1)).toEqual(['listen 1-1x5', 'read 1-1']);
+    expect(brief(1, 1)).toEqual(['listen 1-1x7', 'read 1-1']);
   });
 
   it('ayah 2: one join, duplicates skipped', () => {
-    expect(brief(2, 1)).toEqual(['listen 2-2x5', 'read 2-2', 'listen 1-2x5', 'read 1-2']);
+    expect(brief(2, 1)).toEqual(['listen 2-2x7', 'read 2-2', 'listen 1-2x5', 'read 1-2']);
   });
 
   it('ayah 7: pair, halfway (4–7) heard ×3 + recited, full (1–7) heard ×3 + recited', () => {
     expect(brief(7, 1)).toEqual([
-      'listen 7-7x5',
+      'listen 7-7x7',
       'read 7-7',
       'listen 6-7x5',
       'read 6-7',
@@ -38,18 +38,18 @@ describe('stagesFor (chapter 1)', () => {
 
 describe('stagesFor (later chapters)', () => {
   it('first ayah of chapter 2 (pos 8): only the bridge to the previous chapter', () => {
-    expect(brief(8, 8)).toEqual(['listen 8-8x5', 'read 8-8', 'listen 7-8x5', 'read 7-8']);
+    expect(brief(8, 8)).toEqual(['listen 8-8x7', 'read 8-8', 'listen 7-8x5', 'read 7-8']);
   });
 
   it('second ayah of chapter 2 (pos 9, start 8): halfway/full anchor at the chapter start', () => {
     // rel = 2 → halfway = 8; both collapse into the pair join (duplicates skipped).
-    expect(brief(9, 8)).toEqual(['listen 9-9x5', 'read 9-9', 'listen 8-9x5', 'read 8-9']);
+    expect(brief(9, 8)).toEqual(['listen 9-9x7', 'read 9-9', 'listen 8-9x5', 'read 8-9']);
   });
 
   it('pos 14 in a chapter starting at 8: halfway = 11 (chapter-relative)', () => {
     // rel = 7 → halfway = 8 + floor((1+7)/2) − 1 = 11; full = 8–14. Never below 8.
     expect(brief(14, 8)).toEqual([
-      'listen 14-14x5',
+      'listen 14-14x7',
       'read 14-14',
       'listen 13-14x5',
       'read 13-14',
@@ -72,9 +72,9 @@ describe('stagesFor (segmented ayahs)', () => {
 
   it('2 segments: learn, learn, pair merge — no redundant full-ayah merge', () => {
     expect(segBrief(1, 1, 2)).toEqual([
-      'listen S1x5',
+      'listen S1x7',
       'read S1',
-      'listen S2x5',
+      'listen S2x7',
       'read S2',
       'listen S1-2x5',
       'read S1-2',
@@ -83,13 +83,13 @@ describe('stagesFor (segmented ayahs)', () => {
 
   it('3 segments: adjacent merges only, then the whole ayah ×otherJoins', () => {
     expect(segBrief(1, 1, 3)).toEqual([
-      'listen S1x5',
+      'listen S1x7',
       'read S1',
-      'listen S2x5',
+      'listen S2x7',
       'read S2',
       'listen S1-2x5',
       'read S1-2',
-      'listen S3x5',
+      'listen S3x7',
       'read S3',
       'listen S2-3x5',
       'read S2-3',
