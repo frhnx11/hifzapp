@@ -6,7 +6,8 @@ import type { ExpoConfig } from 'expo/config';
  */
 const config: ExpoConfig = {
   name: 'Hifz Easy',
-  slug: 'hifzapp',
+  slug: 'hifzeasy',
+  owner: 'frhnxapps47',
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
