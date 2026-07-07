@@ -42,6 +42,9 @@ const config: ExpoConfig = {
       { recordAudioAndroid: false, microphonePermission: false, enableBackgroundPlayback: false },
     ],
     'expo-sqlite',
+    // Strip unused, Play-flagged permissions (e.g. SYSTEM_ALERT_WINDOW) that the
+    // Android prebuild template adds, so they never ship in the release AAB.
+    './plugins/with-removed-permissions',
     [
       'expo-splash-screen',
       {

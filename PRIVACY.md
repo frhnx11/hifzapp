@@ -33,9 +33,11 @@ handled by those third-party providers, not by us.
 
 ## Permissions
 
-The app requests only the minimal Android permission needed for audio playback
-(`MODIFY_AUDIO_SETTINGS`). It does **not** use the microphone, camera, location, or
-contacts.
+The app requests only a minimal set of permissions: internet access
+(`INTERNET`, `ACCESS_NETWORK_STATE`) to download Qur'an page images and
+recitation audio, audio-playback settings (`MODIFY_AUDIO_SETTINGS`,
+`WAKE_LOCK`), and vibration (`VIBRATE`) for subtle haptic feedback. It does
+**not** use the microphone, camera, location, contacts, or storage.
 
 ## Children's privacy
 

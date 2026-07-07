@@ -57,6 +57,9 @@ function* walkAyahs(
 export type ComputeChaptersOptions = {
   /** Stop walking when leaving this surah (surah lessons). */
   stopSura?: number | undefined;
+  /** Stop *before* this ayah, as a `"sura:ayah"` key (juz lessons pass the next
+   * juz's first ayah so the walk ends at this juz's last ayah). */
+  stopBeforeKey?: string | undefined;
   getPage?: typeof pageAyahs;
 };
 
@@ -69,7 +72,7 @@ export function computeChapters(
   startSura: number,
   startAyah: number,
   chapterCount: number,
-  { stopSura, getPage = pageAyahs }: ComputeChaptersOptions = {},
+  { stopSura, stopBeforeKey, getPage = pageAyahs }: ComputeChaptersOptions = {},
 ): ChapterAyah[][] {
   const chapters: ChapterAyah[][] = [];
   let current: WalkedAyah[] = [];
@@ -91,6 +94,7 @@ export function computeChapters(
 
   for (const w of walkAyahs(startPage, startSura, startAyah, getPage)) {
     if (stopSura !== undefined && w.entry.sura !== stopSura) break;
+    if (stopBeforeKey !== undefined && `${w.entry.sura}:${w.entry.ayah}` === stopBeforeKey) break;
     if (chapters.length >= chapterCount) return chapters;
 
     if (current.length === 0) {

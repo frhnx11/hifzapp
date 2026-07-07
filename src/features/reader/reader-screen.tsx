@@ -5,6 +5,7 @@ import {
   FlatList,
   type GestureResponderEvent,
   type ListRenderItemInfo,
+  Modal,
   Pressable,
   StyleSheet,
   Text,
@@ -23,6 +24,7 @@ import {
 } from '@/features/lessons/coach/program';
 import { slideContent } from '@/features/lessons/coach/slides';
 import { useListenDrill } from '@/features/lessons/coach/use-listen-drill';
+import { nextJuzStartKey } from '@/features/lessons/lesson-totals';
 import { useRepSettings } from '@/features/settings/settings-data';
 import { getLesson, updateLessonProgress } from '@/services/lessons-db';
 import { BRAND } from '@/theme/brand';
@@ -109,8 +111,10 @@ export function ReaderScreen({ initialPage, lessonId }: ReaderScreenProps) {
             targetAyah.ayah,
             Number.MAX_SAFE_INTEGER,
             {
-              // Surah lessons end at the surah's last ayah.
+              // Surah lessons end at the surah's last ayah; juz lessons end at
+              // the juz's last ayah (i.e. just before the next juz's first).
               stopSura: lesson.type === 'surah' ? lesson.number : undefined,
+              stopBeforeKey: lesson.type === 'juz' ? nextJuzStartKey(lesson.number) : undefined,
             },
           )
         : [],
@@ -474,6 +478,36 @@ export function ReaderScreen({ initialPage, lessonId }: ReaderScreenProps) {
           onSkip={canGoNext ? goNext : undefined}
         />
       )}
+
+      {/* Recitation audio needs the network; if it fails to load, stop and ask
+          the user to reconnect rather than letting the drill hang silently. */}
+      <Modal
+        visible={audio.error}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={audio.retry}
+      >
+        <View style={styles.audioErrorScrim}>
+          <View style={styles.audioErrorCard}>
+            <Text style={styles.audioErrorTitle}>No internet connection</Text>
+            <Text style={styles.audioErrorMessage}>
+              Turn on your internet to play the recitation, then try again.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Retry"
+              onPress={audio.retry}
+              style={({ pressed }) => [
+                styles.audioErrorButton,
+                pressed && styles.audioErrorButtonPressed,
+              ]}
+            >
+              <Text style={styles.audioErrorButtonText}>Retry</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -520,5 +554,59 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     letterSpacing: 1,
+  },
+  audioErrorScrim: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.72)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+  },
+  audioErrorCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: 'rgba(12, 12, 14, 0.98)',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: BRAND.goldHairline,
+    paddingTop: 24,
+    paddingBottom: 18,
+    paddingHorizontal: 24,
+    gap: 10,
+    alignItems: 'center',
+  },
+  audioErrorTitle: {
+    color: BRAND.ivory,
+    fontSize: 20,
+    fontWeight: '700',
+    letterSpacing: 0.3,
+    textAlign: 'center',
+  },
+  audioErrorMessage: {
+    color: BRAND.ivory,
+    opacity: 0.75,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  audioErrorButton: {
+    marginTop: 12,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 13,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: BRAND.gold,
+    backgroundColor: 'rgba(212, 175, 55, 0.10)',
+  },
+  audioErrorButtonPressed: {
+    backgroundColor: BRAND.tabFillPressed,
+  },
+  audioErrorButtonText: {
+    color: BRAND.gold,
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 0.3,
   },
 });

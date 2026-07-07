@@ -1,7 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 
-import type { AyahBounds } from '@/features/reader/ayah-data';
+import { JUZ_ITEMS } from '@/features/quran/constants';
+import { type AyahBounds, pageAyahs } from '@/features/reader/ayah-data';
 
+import { juzAyahTotal, nextJuzStartKey } from '../../lesson-totals';
 import { computeChapters } from '../chapters';
 
 /** Synthetic page builder: ayahs as [sura, ayah, startLine, endLine]. */
@@ -117,5 +119,37 @@ describe('computeChapters (real bundled data)', () => {
     const chapters = computeChapters(604, 112, 1, 2, { stopSura: 112 });
     expect(chapters).toHaveLength(1);
     expect(briefly(chapters)).toEqual(['112:1,112:2,112:3,112:4']);
+  });
+});
+
+describe('computeChapters (juz-end bound)', () => {
+  it('stopBeforeKey ends the walk at the last ayah before that key', () => {
+    const pages: Record<number, AyahBounds[]> = {
+      1: page([
+        [1, 1, 1, 2],
+        [1, 2, 2, 3],
+        [2, 1, 3, 4], // next "juz" starts here
+        [2, 2, 4, 5],
+      ]),
+    };
+    const getPage = (p: number) => pages[p] ?? [];
+    expect(briefly(computeChapters(1, 1, 1, 99, { getPage, stopBeforeKey: '2:1' }))).toEqual([
+      '1:1,1:2',
+    ]);
+    // Without the bound the walk continues past that ayah.
+    expect(computeChapters(1, 1, 1, 99, { getPage }).flat().length).toBeGreaterThan(2);
+  });
+
+  it('a bounded juz lesson contains exactly juzAyahTotal ayahs (real data)', () => {
+    // Walking from a juz's start to the next juz's start must yield exactly the
+    // juz's ayah count. Juz 30 (no next) runs to the end of the mushaf.
+    for (const juz of [1, 15, 30]) {
+      const startPage = JUZ_ITEMS.find((j) => j.number === juz)!.page;
+      const first = pageAyahs(startPage)[0]!;
+      const chapters = computeChapters(startPage, first.sura, first.ayah, Number.MAX_SAFE_INTEGER, {
+        stopBeforeKey: nextJuzStartKey(juz),
+      });
+      expect(chapters.flat().length).toBe(juzAyahTotal(juz));
+    }
   });
 });

@@ -63,6 +63,18 @@ export function juzAyahTotal(juz: number): number {
   return totals().byJuz.get(juz) ?? 0;
 }
 
+/**
+ * The `"sura:ayah"` key of the FIRST ayah of the juz after `juz` — i.e. where
+ * this juz ends. Returns undefined for juz 30 (runs to the end of the mushaf).
+ * Used to bound a juz lesson's chapter walk (`computeChapters` `stopBeforeKey`).
+ */
+export function nextJuzStartKey(juz: number): string | undefined {
+  const next = JUZ_ITEMS.find((j) => j.number === juz + 1);
+  if (!next) return undefined;
+  const first = pageAyahs(next.page)[0];
+  return first ? `${first.sura}:${first.ayah}` : undefined;
+}
+
 /** Total ayahs covered by a lesson's material. */
 export function lessonAyahTotal(lesson: Pick<Lesson, 'type' | 'number'>): number {
   return lesson.type === 'surah' ? surahAyahTotal(lesson.number) : juzAyahTotal(lesson.number);
