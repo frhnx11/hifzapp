@@ -1,0 +1,53 @@
+import type { ExpoConfig } from 'expo/config';
+
+/**
+ * Typed Expo app configuration (single source of truth, replaces app.json).
+ * `com.hifzapp.app` is the store identifier for both platforms.
+ */
+const config: ExpoConfig = {
+  name: 'Hifzapp',
+  slug: 'hifzapp',
+  version: '1.0.0',
+  orientation: 'portrait',
+  icon: './assets/images/icon.png',
+  scheme: 'hifzapp',
+  userInterfaceStyle: 'dark',
+  // Root window color behind all screens — prevents white frames during
+  // transitions and the splash-to-app seam (matches darkColors.background).
+  backgroundColor: '#0B0F0E',
+  platforms: ['ios', 'android'],
+  ios: {
+    supportsTablet: true,
+    bundleIdentifier: 'com.hifzapp.app',
+    icon: './assets/expo.icon',
+  },
+  android: {
+    package: 'com.hifzapp.app',
+    adaptiveIcon: {
+      backgroundColor: '#E6F4FE',
+      foregroundImage: './assets/images/android-icon-foreground.png',
+      backgroundImage: './assets/images/android-icon-background.png',
+      monochromeImage: './assets/images/android-icon-monochrome.png',
+    },
+    predictiveBackGestureEnabled: false,
+  },
+  plugins: [
+    'expo-router',
+    'expo-audio',
+    'expo-sqlite',
+    [
+      'expo-splash-screen',
+      {
+        backgroundColor: '#208AEF',
+        image: './assets/images/splash-icon.png',
+        imageWidth: 76,
+      },
+    ],
+  ],
+  experiments: {
+    typedRoutes: true,
+    reactCompiler: true,
+  },
+};
+
+export default config;

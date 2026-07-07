@@ -1,0 +1,12 @@
+node_modules
+.expo
+dist
+web-build
+android
+ios
+coverage
+package-lock.json
+*.log
+
+# Generated data (built by scripts/generate-ayah-bounds.mjs)
+src/features/reader/data/
