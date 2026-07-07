@@ -40,6 +40,9 @@ type LessonCoachProps = {
   /** Step position within the per-ayah cycle (0-based). */
   slideIndex: number;
   slideCount: number;
+  /** Which screen edge the panel pins to. Top when the active ayah is low on
+   * the page (so the panel never covers it). Defaults to bottom. */
+  anchor?: 'top' | 'bottom' | undefined;
   /** Which chapter the lesson is in, e.g. "Chapter 1" (top-left of the panel). */
   chapterLabel?: string | undefined;
   /** Which ayah this cycle is on, e.g. "Ayah 2:5". */
@@ -53,6 +56,11 @@ type LessonCoachProps = {
 
 /** Height of the slim header strip that stays visible when collapsed. */
 const HEADER_HEIGHT = 56;
+
+/** Approx height of the reader's top bar (back + page number) below the status
+ * bar. A top-anchored panel collapses to just under it, so its handle stays
+ * visible instead of hiding behind the page number. */
+const TOP_BAR_HEIGHT = 52;
 
 /** Smooth, non-bouncy open/close. */
 const SLIDE_TIMING = { duration: 260 };
@@ -68,6 +76,7 @@ export function LessonCoach({
   slide,
   slideIndex,
   slideCount,
+  anchor = 'bottom',
   chapterLabel,
   ayahLabel,
   drill,
@@ -77,14 +86,19 @@ export function LessonCoach({
   const insets = useSafeAreaInsets();
   const [collapsed, setCollapsed] = useState(false);
 
+  const isTop = anchor === 'top';
+  // Collapse direction: bottom panel slides down (+), top panel slides up (−).
+  const dir = isTop ? -1 : 1;
+  const edgeInset = isTop ? insets.top : insets.bottom;
+
   const translateY = useSharedValue(0);
   const startY = useSharedValue(0);
-  /** How far down the panel slides when collapsed (panel height minus header). */
+  /** How far the panel slides toward its edge when collapsed (magnitude). */
   const collapsedOffset = useSharedValue(0);
 
   useEffect(() => {
-    translateY.value = withTiming(collapsed ? collapsedOffset.value : 0, SLIDE_TIMING);
-  }, [collapsed, translateY, collapsedOffset]);
+    translateY.value = withTiming(collapsed ? dir * collapsedOffset.value : 0, SLIDE_TIMING);
+  }, [collapsed, dir, translateY, collapsedOffset]);
 
   const pan = Gesture.Pan()
     .onStart(() => {
@@ -92,13 +106,19 @@ export function LessonCoach({
     })
     .onUpdate((event) => {
       const next = startY.value + event.translationY;
-      translateY.value = Math.min(Math.max(next, 0), collapsedOffset.value);
+      const lo = dir === 1 ? 0 : -collapsedOffset.value;
+      const hi = dir === 1 ? collapsedOffset.value : 0;
+      translateY.value = Math.min(Math.max(next, lo), hi);
     })
     .onEnd((event) => {
-      const shouldCollapse =
-        event.velocityY > 500 ||
-        (event.velocityY > -500 && translateY.value > collapsedOffset.value / 2);
-      translateY.value = withTiming(shouldCollapse ? collapsedOffset.value : 0, SLIDE_TIMING);
+      const towardCollapse = dir === 1 ? event.velocityY > 500 : event.velocityY < -500;
+      const towardExpand = dir === 1 ? event.velocityY < -500 : event.velocityY > 500;
+      const pastHalfway =
+        dir === 1
+          ? translateY.value > collapsedOffset.value / 2
+          : translateY.value < -collapsedOffset.value / 2;
+      const shouldCollapse = towardCollapse || (!towardExpand && pastHalfway);
+      translateY.value = withTiming(shouldCollapse ? dir * collapsedOffset.value : 0, SLIDE_TIMING);
       runOnJS(setCollapsed)(shouldCollapse);
     });
 
@@ -126,91 +146,123 @@ export function LessonCoach({
   const isListen = slide.kind === 'listen';
   const playIcon: keyof typeof Ionicons.glyphMap = drill?.status === 'playing' ? 'pause' : 'play';
 
+  // Chevron points toward the collapse direction (toward the anchored edge).
+  const chevronName: keyof typeof Ionicons.glyphMap = isTop
+    ? collapsed
+      ? 'chevron-down'
+      : 'chevron-up'
+    : collapsed
+      ? 'chevron-up'
+      : 'chevron-down';
+
+  const header = (
+    // Slim header — the only part visible while collapsed.
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={collapsed ? 'Show coach' : 'Coach header'}
+      onPress={() => collapsed && setCollapsed(false)}
+      style={styles.header}
+    >
+      <View style={styles.grabber} />
+      <View style={styles.headerRow}>
+        <Text style={styles.chapterLabel} numberOfLines={1}>
+          {chapterLabel ?? ''}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={collapsed ? 'Expand coach' : 'Hide coach'}
+          hitSlop={12}
+          onPress={() => setCollapsed(!collapsed)}
+        >
+          <Ionicons name={chevronName} size={22} color={BRAND.gold} />
+        </Pressable>
+      </View>
+    </Pressable>
+  );
+
+  const body = (
+    <View
+      style={[
+        styles.body,
+        isTop
+          ? { paddingTop: insets.top + 64, paddingBottom: 16 }
+          : { paddingBottom: insets.bottom + 16 },
+      ]}
+    >
+      <Text style={styles.overline}>
+        {ayahLabel ? `${ayahLabel} · ` : ''}Step {slideIndex + 1} of {slideCount}
+      </Text>
+      <Text style={styles.title}>{slide.title}</Text>
+      <Text style={styles.instruction}>{slide.instruction}</Text>
+
+      {isListen && drill && (
+        <Animated.View style={[styles.counterRow, counterStyle]}>
+          <Text style={styles.counterCurrent}>{displayCount}</Text>
+          <Text style={styles.counterTotal}>/{slide.reps}</Text>
+        </Animated.View>
+      )}
+
+      {isListen && drill ? (
+        <View style={styles.buttons}>
+          {onBack && <CoachButton icon="play-skip-back" label="Previous slide" onPress={onBack} />}
+          <CoachButton icon="refresh" label="Replay slide" onPress={drill.onRestart} />
+          <CoachButton
+            icon={playIcon}
+            label={drill.status === 'playing' ? 'Pause' : 'Play'}
+            onPress={drill.onToggle}
+            variant="primary"
+          />
+          <CoachButton
+            icon="play-skip-forward"
+            label="Next slide"
+            onPress={onSkip ?? noop}
+            disabled={!onSkip}
+          />
+        </View>
+      ) : (
+        <View style={[styles.buttons, styles.buttonsSpaced]}>
+          {onBack && <CoachButton icon="play-skip-back" label="Previous slide" onPress={onBack} />}
+          <CoachButton
+            icon="arrow-forward"
+            label="Next slide"
+            onPress={onSkip ?? noop}
+            disabled={!onSkip}
+            variant="primary"
+          />
+        </View>
+      )}
+    </View>
+  );
+
   return (
     <GestureDetector gesture={pan}>
       <Animated.View
-        style={[styles.panel, animatedStyle]}
+        style={[styles.panel, isTop ? styles.panelTop : styles.panelBottom, animatedStyle]}
         onLayout={(event) => {
-          const height = event.nativeEvent.layout.height;
-          collapsedOffset.value = Math.max(0, height - HEADER_HEIGHT - insets.bottom);
-          if (collapsed) translateY.value = Math.max(0, height - HEADER_HEIGHT - insets.bottom);
+          // Top-anchored: stop short of the top bar so the collapsed handle
+          // peeks out just below the page number instead of behind it.
+          const offset = Math.max(
+            0,
+            event.nativeEvent.layout.height -
+              HEADER_HEIGHT -
+              edgeInset -
+              (isTop ? TOP_BAR_HEIGHT : 0),
+          );
+          collapsedOffset.value = offset;
+          if (collapsed) translateY.value = dir * offset;
         }}
       >
-        {/* Slim header — the only part visible while collapsed. */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={collapsed ? 'Show coach' : 'Coach header'}
-          onPress={() => collapsed && setCollapsed(false)}
-          style={styles.header}
-        >
-          <View style={styles.grabber} />
-          <View style={styles.headerRow}>
-            <Text style={styles.chapterLabel} numberOfLines={1}>
-              {chapterLabel ?? ''}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={collapsed ? 'Expand coach' : 'Hide coach'}
-              hitSlop={12}
-              onPress={() => setCollapsed(!collapsed)}
-            >
-              <Ionicons
-                name={collapsed ? 'chevron-up' : 'chevron-down'}
-                size={22}
-                color={BRAND.gold}
-              />
-            </Pressable>
-          </View>
-        </Pressable>
-
-        <View style={[styles.body, { paddingBottom: insets.bottom + 16 }]}>
-          <Text style={styles.overline}>
-            {ayahLabel ? `${ayahLabel} · ` : ''}Step {slideIndex + 1} of {slideCount}
-          </Text>
-          <Text style={styles.title}>{slide.title}</Text>
-          <Text style={styles.instruction}>{slide.instruction}</Text>
-
-          {isListen && drill && (
-            <Animated.View style={[styles.counterRow, counterStyle]}>
-              <Text style={styles.counterCurrent}>{displayCount}</Text>
-              <Text style={styles.counterTotal}>/{slide.reps}</Text>
-            </Animated.View>
-          )}
-
-          {isListen && drill ? (
-            <View style={styles.buttons}>
-              {onBack && (
-                <CoachButton icon="play-skip-back" label="Previous slide" onPress={onBack} />
-              )}
-              <CoachButton icon="refresh" label="Replay slide" onPress={drill.onRestart} />
-              <CoachButton
-                icon={playIcon}
-                label={drill.status === 'playing' ? 'Pause' : 'Play'}
-                onPress={drill.onToggle}
-                variant="primary"
-              />
-              <CoachButton
-                icon="play-skip-forward"
-                label="Next slide"
-                onPress={onSkip ?? noop}
-                disabled={!onSkip}
-              />
-            </View>
-          ) : (
-            <View style={[styles.buttons, styles.buttonsSpaced]}>
-              {onBack && (
-                <CoachButton icon="play-skip-back" label="Previous slide" onPress={onBack} />
-              )}
-              <CoachButton
-                icon="arrow-forward"
-                label="Next slide"
-                onPress={onSkip ?? noop}
-                disabled={!onSkip}
-                variant="primary"
-              />
-            </View>
-          )}
-        </View>
+        {isTop ? (
+          <>
+            {body}
+            {header}
+          </>
+        ) : (
+          <>
+            {header}
+            {body}
+          </>
+        )}
       </Animated.View>
     </GestureDetector>
   );
@@ -221,16 +273,24 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 0,
     width: '100%',
     maxWidth: 460,
     alignSelf: 'center',
     backgroundColor: 'rgba(10, 10, 12, 0.94)',
+    borderWidth: 1,
+    borderColor: BRAND.goldHairline,
+  },
+  panelBottom: {
+    bottom: 0,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    borderWidth: 1,
     borderBottomWidth: 0,
-    borderColor: BRAND.goldHairline,
+  },
+  panelTop: {
+    top: 0,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    borderTopWidth: 0,
   },
   header: {
     height: HEADER_HEIGHT,

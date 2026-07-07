@@ -40,7 +40,7 @@ import { AyahHighlightOverlay } from './components/ayah-highlight-overlay';
 import { AyahPlayerBar } from './components/ayah-player-bar';
 import { MushafPage } from './components/mushaf-page';
 import { clampPage, TOTAL_PAGES } from './constants';
-import { computeImageLayout, hitTestAyah } from './geometry';
+import { computeImageLayout, hitTestAyah, lineBoxToScreen } from './geometry';
 import { useAyahAudio } from './use-ayah-audio';
 
 type ReaderScreenProps = {
@@ -318,13 +318,15 @@ export function ReaderScreen({ initialPage, lessonId }: ReaderScreenProps) {
     (page: number, event: GestureResponderEvent) => {
       const { locationX, locationY } = event.nativeEvent;
       const hit = hitTestAyah(pageAyahs(page), locationX, locationY, layout);
-      if (hit) {
-        selectAndPlay(page, hit);
-      } else {
+      // In a lesson, taps never change the slide — only the nav buttons do; any
+      // tap just toggles the chrome. Free reading still plays the tapped ayah.
+      if (!hit || lesson) {
         setChromeVisible((v) => !v);
+        return;
       }
+      selectAndPlay(page, hit);
     },
-    [layout, selectAndPlay],
+    [layout, selectAndPlay, lesson],
   );
 
   const renderItem = useCallback(
@@ -378,6 +380,23 @@ export function ReaderScreen({ initialPage, lessonId }: ReaderScreenProps) {
         return { ...item.ayah, lines };
       });
   }, [selection, currentPage, rangeItems, stage]);
+
+  /** Keep the coach at the bottom for the first 10 of the mushaf's 15 lines
+   * (no overlap there); only snap it to the top once the highlight reaches into
+   * the last 5 lines, where the bottom panel would cover it. */
+  const coachAnchor: 'top' | 'bottom' = useMemo(() => {
+    if (highlightedAyahs.length === 0 || layout.scale === 0) return 'bottom';
+    let maxBottom = -Infinity;
+    for (const ayah of highlightedAyahs) {
+      for (const box of ayah.lines) {
+        const rect = lineBoxToScreen(box, layout);
+        maxBottom = Math.max(maxBottom, rect.top + rect.height);
+      }
+    }
+    // Boundary between line 10 and line 11 of the 15-line page.
+    const lastFiveBoundary = layout.offsetY + (layout.renderedHeight * 10) / 15;
+    return maxBottom > lastFiveBoundary ? 'top' : 'bottom';
+  }, [highlightedAyahs, layout]);
 
   return (
     <View style={styles.root}>
@@ -442,6 +461,7 @@ export function ReaderScreen({ initialPage, lessonId }: ReaderScreenProps) {
           slide={{ kind: stage.kind, ...slideContent(stage, rangeLabel), reps: stage.reps }}
           slideIndex={stageIndex}
           slideCount={stages.length}
+          anchor={coachAnchor}
           chapterLabel={`CH${chapterIndex + 1}`}
           ayahLabel={coachAyahLabel}
           drill={{
@@ -473,7 +493,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 10,
     gap: 8,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    // Same color as the coach panel so, when the panel snaps to the top, the
+    // bar blends into it seamlessly instead of showing as a darker band.
+    backgroundColor: 'rgba(10, 10, 12, 0.94)',
+    // Stay above the coach panel (which is a later sibling) so Back/page
+    // number remain visible and tappable when the panel snaps to the top.
+    zIndex: 10,
+    elevation: 10,
   },
   side: {
     width: 40,

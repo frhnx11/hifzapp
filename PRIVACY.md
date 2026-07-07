@@ -49,4 +49,4 @@ If this policy changes, the updated version will be posted at this page with a r
 
 ## Contact
 
-Questions about this policy: websitesbyfarhan@gmail.com
+Questions about this policy: farhanmd3141@gmail.com
